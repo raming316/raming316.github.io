@@ -17,7 +17,7 @@
 
   // 사이트별 포인트 색(대문 카드 왼쪽 선과 같다) · 모르는 이름은 금색
   var ACCENT = { root: '#d8b46a', stacy: '#f2a6c8', thestacy: '#8fb3ff', limelight: '#c7e26a', byeotmaru: '#f0c27a',
-                 khirusira: '#d8b46a', pillar: '#f2c230', chohan: '#c9a646', melo: '#7b4fd8' };
+                 khirusira: '#d8b46a', pillar: '#f2c230', chohan: '#c9a646', melo: '#7b4fd8', zoo: '#ff5d8f' };
   var accent = box.getAttribute('data-accent') || ACCENT[site] || '#d8b46a';
 
   // 바탕이 밝은지(흰 종이 사이트) — body 배경색의 밝기로 판단. 투명이면 html 을 본다.
