@@ -1,0 +1,8 @@
+{
+ "works": [
+  {"key": "zoo", "title": "그니까 쟤는 나를 좋아하는데 걔도 나를 좋아하고 얘는 날 싫어하는거야 좋아하는거야 도대체 모르겠네.", "k": "ZOO", "accent": "#ff5d8f", "site": "/zoo/", "status": "준비 중"},
+  {"key": "melo", "title": "멜로멜로하게 해줄게🎶", "k": "MELO", "accent": "#7b4fd8", "site": "/melo/"},
+  {"key": "pillar", "title": "기둥 뒤에 공간 있다고 X발!!!", "k": "PILLAR", "accent": "#f2c230", "site": "/pillar/"},
+  {"key": "chohan", "title": "초한강호담", "k": "CHOHAN", "accent": "#c9a646", "site": "/chohan/"}
+ ]
+}

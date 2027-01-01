@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>그림 미리보기 · RAMING PRESENT</title>
+<meta name="description" content="작품별 인물 그림 미리보기">
+<!--
+  우리 도메인의 그림 미리보기 뷰어 (2027-01-01). 시란 외부이미지 미리보기를 대신해요.
+  ?w=작품  →  같은 폴더의 작품.json (도구\목록_만들기.py 가 그림공방 project.json + export/manifest.json 에서 만듦)
+  그림 파일은 ITIMG 에 그대로 두고, 여기엔 번호 · 인물 · 장면 이름만 있어요.
+  #작품/인물/번호 해시로 한 장에 바로 갈 수 있어요.
+-->
+<style>
+:root{--bg:#0e0f16;--panel:#171925;--panel2:#1d2030;--line:#2a2d40;--ink:#ece8dc;--dim:#9a988f;--c:#d8b46a}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;min-height:100vh;background:radial-gradient(900px 500px at 50% -10%,#231d33 0%,transparent 60%),var(--bg);color:var(--ink);
+  font-family:"Pretendard","Noto Sans KR","Malgun Gothic",system-ui,sans-serif;line-height:1.6;word-break:keep-all}
+a{color:inherit}
+.wrap{max-width:1180px;margin:0 auto;padding:0 16px}
+header{padding:34px 0 14px}
+.eyebrow{letter-spacing:.4em;font-size:11px;color:var(--c);padding-left:.4em}
+h1{font-size:clamp(18px,3.4vw,28px);margin:8px 0 6px;line-height:1.35}
+.sub{color:var(--dim);font-size:13.5px;margin:0;display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center}
+.sub a{color:var(--c);text-decoration:none}
+.sub a:hover{text-decoration:underline}
+.back{font-size:13px;color:var(--dim);text-decoration:none}
+.back:hover{color:var(--ink)}
+/* 작품 목록(대문) */
+.works{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px;padding:20px 0 60px}
+a.wk{display:block;text-decoration:none;background:var(--panel);border:1px solid var(--line);border-left:3px solid var(--wc,var(--c));border-radius:8px;padding:18px 20px;transition:transform .2s,border-color .2s}
+a.wk:hover{transform:translateY(-3px);border-color:var(--wc,var(--c))}
+a.wk .k{font-size:11px;letter-spacing:.25em;color:var(--dim)}
+a.wk h2{font-size:17px;margin:4px 0 6px;line-height:1.4}
+a.wk p{margin:0;color:var(--dim);font-size:13px}
+a.wk .st{display:inline-block;margin-top:8px;font-size:12px;color:var(--wc,var(--c))}
+/* 인물 · 블록 */
+.bar{position:sticky;top:0;z-index:5;background:linear-gradient(var(--bg) 80%,transparent);padding:10px 0 12px}
+.row{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding:2px 0 6px;-webkit-overflow-scrolling:touch}
+.row::-webkit-scrollbar{display:none}
+.chip{flex:0 0 auto;border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:999px;padding:7px 13px;font:inherit;font-size:13.5px;cursor:pointer;display:flex;align-items:center;gap:8px;transition:border-color .15s,background .15s}
+.chip:hover{border-color:var(--c)}
+.chip.on{background:var(--c);color:#14131a;border-color:var(--c);font-weight:700}
+.chip .av{width:26px;height:26px;border-radius:50%;object-fit:cover;object-position:50% 12%;background:var(--panel2);margin-left:-5px}
+.chip .n{font-size:11.5px;opacity:.7}
+.row.blocks .chip{font-size:12.5px;padding:5px 11px}
+.tools{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;font-size:13px;color:var(--dim);padding:2px 0 0}
+.tools label{display:flex;align-items:center;gap:6px;cursor:pointer}
+.tools input[type=checkbox]{width:16px;height:16px;accent-color:var(--c)}
+.tools input[type=text]{width:86px;background:var(--panel);border:1px solid var(--line);color:var(--ink);border-radius:6px;padding:5px 8px;font:inherit;font-size:13px}
+.tools .cnt{margin-left:auto}
+/* 격자 */
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;padding:8px 0 70px}
+@media(min-width:720px){.grid{grid-template-columns:repeat(auto-fill,minmax(180px,1fr))}}
+.card{position:relative;background:var(--panel);border:1px solid var(--line);border-radius:8px;overflow:hidden;cursor:pointer;aspect-ratio:3/4;transition:transform .15s,border-color .15s}
+.card:hover{transform:translateY(-2px);border-color:var(--c)}
+.card img{width:100%;height:100%;object-fit:cover;display:block;opacity:0;transition:opacity .25s,filter .2s}
+.card img.in{opacity:1}
+.card.adult img{filter:blur(18px) saturate(.6);transform:scale(1.08)}
+body.show-adult .card.adult img{filter:none;transform:none}
+.card .no{position:absolute;left:8px;top:8px;background:rgba(0,0,0,.55);color:#fff;font-size:12px;padding:2px 7px;border-radius:999px;letter-spacing:.02em}
+.card .cap{position:absolute;left:0;right:0;bottom:0;padding:18px 9px 7px;font-size:12px;color:#fff;background:linear-gradient(transparent,rgba(0,0,0,.72));white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.card .tag{position:absolute;right:8px;top:8px;background:#c0392b;color:#fff;font-size:10.5px;padding:2px 6px;border-radius:4px;font-weight:700}
+.card.gone{display:none}
+.empty{padding:70px 0;text-align:center;color:var(--dim)}
+/* 성인 안내 */
+.gate{background:var(--panel);border:1px dashed var(--line);border-radius:8px;padding:12px 14px;font-size:13px;color:var(--dim);margin:10px 0 2px;display:none}
+.gate b{color:var(--ink)}
+body.has-adult:not(.show-adult) .gate{display:block}
+/* 라이트박스 */
+.lb{position:fixed;inset:0;background:rgba(5,5,9,.94);display:none;z-index:20;flex-direction:column;user-select:none}
+.lb.on{display:flex}
+.lb .top{display:flex;align-items:center;gap:12px;padding:10px 14px;font-size:13.5px;color:var(--dim)}
+.lb .top b{color:var(--ink)}
+.lb .top .x{margin-left:auto;background:none;border:1px solid var(--line);color:var(--ink);border-radius:999px;width:34px;height:34px;font-size:18px;cursor:pointer}
+.lb .mid{flex:1;display:flex;align-items:center;justify-content:center;min-height:0;position:relative}
+.lb .mid img{max-width:100%;max-height:100%;object-fit:contain;display:block}
+.lb .nav{position:absolute;top:0;bottom:0;width:34%;cursor:pointer;display:flex;align-items:center;opacity:0;transition:opacity .15s}
+.lb .nav:hover{opacity:1}
+.lb .nav.l{left:0;justify-content:flex-start}.lb .nav.r{right:0;justify-content:flex-end}
+.lb .nav span{background:rgba(255,255,255,.12);color:#fff;font-size:26px;padding:14px 12px;margin:0 8px;border-radius:8px}
+.lb .bot{display:flex;flex-wrap:wrap;gap:6px 16px;padding:10px 14px 16px;font-size:13px;color:var(--dim);align-items:center}
+.lb .bot a{color:var(--c);text-decoration:none}
+.lb .bot .pos{margin-left:auto}
+footer{border-top:1px solid var(--line);padding:22px 0 44px;text-align:center;color:var(--dim);font-size:12.5px}
+</style>
+</head>
+<body>
+<div class="wrap" id="app">
+  <header>
+    <a class="back" href="/g/" id="back" hidden>← 작품 목록</a>
+    <div class="eyebrow" id="eyebrow">GALLERY</div>
+    <h1 id="title">그림 미리보기</h1>
+    <p class="sub" id="sub">작품을 고르세요.</p>
+  </header>
+  <div id="home" class="works"></div>
+  <div id="view" hidden>
+    <div class="bar">
+      <div class="row people" id="people"></div>
+      <div class="row blocks" id="blocks"></div>
+      <div class="tools">
+        <label><input type="checkbox" id="adult"> 성인 그림 보기 <span style="opacity:.7">(20세 이상)</span></label>
+        <label>번호 <input type="text" id="jump" inputmode="numeric" placeholder="예: 246" aria-label="번호로 가기"></label>
+        <span class="cnt" id="cnt"></span>
+      </div>
+      <div class="gate">성인 그림은 흐리게 두었어요. <b>20세 이상</b>이면 「성인 그림 보기」를 켜세요. 이 설정은 이 브라우저에만 남아요.</div>
+    </div>
+    <div class="grid" id="grid"></div>
+    <div class="empty" id="empty" hidden></div>
+  </div>
+  <footer>그림은 작품 안에서 쓰이는 것과 같아요. 무단 전재 · 재배포 · 학습 사용 금지.<div class="visits" data-site="root" style="margin-top:6px;min-height:1.7em"></div></footer>
+</div>
+
+<div class="lb" id="lb" role="dialog" aria-modal="true" aria-label="그림 크게 보기">
+  <div class="top"><b id="lbWho"></b><span id="lbNo"></span><span id="lbName"></span><button class="x" id="lbX" aria-label="닫기">×</button></div>
+  <div class="mid">
+    <div class="nav l" id="lbL"><span>‹</span></div>
+    <img id="lbImg" alt="">
+    <div class="nav r" id="lbR"><span>›</span></div>
+  </div>
+  <div class="bot"><span id="lbGroup"></span><a id="lbOpen" target="_blank" rel="noopener">원본 열기 ↗</a><span id="lbLink" style="cursor:pointer">주소 복사</span><span class="pos" id="lbPos"></span><span style="width:100%;font-size:12px;opacity:.7">← → 키 · 좌우 탭 · Esc 닫기</span></div>
+</div>
+
+<script>
+(function(){
+'use strict';
+var $=function(s){return document.querySelector(s);};
+var qs=new URLSearchParams(location.search);
+var W=qs.get('w');
+var root=document.documentElement;
+var ADULT_KEY='rp_gallery_adult';
+
+function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
+
+/* ───── 대문: 작품 목록 ───── */
+function home(){
+  fetch('works.json',{cache:'no-cache'}).then(function(r){return r.json();}).then(function(d){
+    var h=$('#home');
+    h.innerHTML=d.works.map(function(w){
+      return '<a class="wk" href="?w='+encodeURIComponent(w.key)+'" style="--wc:'+esc(w.accent||'#d8b46a')+'">'+
+        '<div class="k">'+esc(w.k||w.key.toUpperCase())+'</div><h2>'+esc(w.title)+'</h2>'+
+        '<p>'+(w.status?esc(w.status):'그림 미리보기')+'</p><span class="st">'+(w.status?'곧 열려요':'보기 →')+'</span></a>';
+    }).join('');
+  }).catch(function(){ $('#home').innerHTML='<div class="empty">목록을 못 읽었어요.</div>'; });
+}
+
+/* ───── 작품 보기 ───── */
+var D=null, cur={p:null,b:null}, items=[], lbIdx=-1;
+function url(c,n){ return D.template.replace('{c}',c).replace('{n}',n); }
+
+function view(){
+  $('#back').hidden=false; $('#home').hidden=true; $('#view').hidden=false;
+  fetch(W+'.json',{cache:'no-cache'}).then(function(r){ if(!r.ok) throw 0; return r.json(); }).then(function(d){
+    D=d; root.style.setProperty('--c',d.accent||'#d8b46a');
+    document.title=d.title+' · 그림 미리보기';
+    $('#eyebrow').textContent=(d.work||W).toUpperCase()+' · GALLERY';
+    $('#title').textContent=d.title;
+    $('#sub').innerHTML='<span>그림 '+d.total.toLocaleString()+'장 · 인물 '+d.people.length+'명</span>'+
+      (d.adult?'<span>성인 그림 포함</span>':'')+'<a href="/'+esc(d.work||W)+'/">작품 소개 사이트 →</a>';
+    if(d.adult) document.body.classList.add('has-adult');
+    var on=false; try{ on=localStorage.getItem(ADULT_KEY)==='1'; }catch(e){}
+    $('#adult').checked=on; document.body.classList.toggle('show-adult',on);
+    if(!d.people.length){
+      $('#people').hidden=$('#blocks').hidden=true; document.querySelector('.tools').hidden=true;
+      $('#empty').hidden=false; $('#empty').textContent='아직 올린 그림이 없어요. 준비 중이에요.';
+      return;
+    }
+    // 인물 칩 (아바타 = 그 사람 첫 번호)
+    $('#people').innerHTML=d.people.map(function(p){
+      var first=p.blocks[0]&&p.blocks[0].nums[0];
+      var av=first!=null?'<img class="av" alt="" loading="lazy" src="'+esc(url(p.blocks[0].code,first))+'" onerror="this.remove()">':'';
+      return '<button class="chip" data-p="'+esc(p.code)+'">'+av+'<span>'+esc(p.name)+'</span><span class="n">'+p.count+'</span></button>';
+    }).join('');
+    $('#people').addEventListener('click',function(e){ var b=e.target.closest('.chip'); if(b) pick(b.dataset.p,null,true); });
+    $('#blocks').addEventListener('click',function(e){ var b=e.target.closest('.chip'); if(b) pick(cur.p,b.dataset.b,true); });
+    fromHash()||pick(d.people[0].code,null,false);
+  }).catch(function(){ $('#empty').hidden=false; $('#empty').textContent='이 작품의 목록이 없어요.'; });
+}
+
+function person(code){ for(var i=0;i<D.people.length;i++) if(D.people[i].code===code) return D.people[i]; return null; }
+
+function pick(pc,bc,push){
+  var p=person(pc)||D.people[0]; cur.p=p.code;
+  var blocks=p.blocks; var b=null;
+  for(var i=0;i<blocks.length;i++) if(blocks[i].code===bc) b=blocks[i];
+  if(!b) b=blocks[0]; cur.b=b.code;
+  document.querySelectorAll('#people .chip').forEach(function(x){ x.classList.toggle('on',x.dataset.p===p.code); });
+  var bl=$('#blocks');
+  if(blocks.length>1){
+    bl.hidden=false;
+    bl.innerHTML=blocks.map(function(x){ return '<button class="chip'+(x.code===b.code?' on':'')+'" data-b="'+esc(x.code)+'">'+esc(x.label||'기본')+'<span class="n">'+x.nums.length+'</span></button>'; }).join('');
+  } else { bl.hidden=true; bl.innerHTML=''; }
+  var on=document.querySelector('#people .chip.on'); if(on&&on.scrollIntoView) on.scrollIntoView({block:'nearest',inline:'center'});
+  items=b.nums.map(function(n){ var s=D.scenes[String(n)]||{}; return {c:b.code,n:n,name:s.name||'',group:s.group||'',adult:!!s.adult,who:p.name,label:b.label}; });
+  render();
+  if(push) history.replaceState(null,'','#'+[D.work||W,b.code].join('/'));
+}
+
+var io=new IntersectionObserver(function(es){ es.forEach(function(x){ if(x.isIntersecting){ var im=x.target; im.src=im.dataset.src; io.unobserve(im); } }); },{rootMargin:'600px 0px'});
+
+function render(){
+  var g=$('#grid'); g.innerHTML='';
+  var frag=document.createDocumentFragment();
+  items.forEach(function(it,i){
+    var d=document.createElement('div'); d.className='card'+(it.adult?' adult':''); d.dataset.i=i;
+    d.innerHTML='<img alt="" data-src="'+esc(url(it.c,it.n))+'"><span class="no">'+it.n+'</span>'+(it.adult?'<span class="tag">19</span>':'')+'<span class="cap">'+esc(it.name)+'</span>';
+    var im=d.querySelector('img');
+    im.addEventListener('load',function(){ if(im.naturalWidth===300&&im.naturalHeight===150){ d.classList.add('gone'); count(); return; } im.classList.add('in'); }); // ITIMG 는 없는 그림에 300×150 「404」 그림을 돌려줘요
+    im.addEventListener('error',function(){ d.classList.add('gone'); count(); });
+    io.observe(im);
+    frag.appendChild(d);
+  });
+  g.appendChild(frag);
+  count();
+  $('#empty').hidden=items.length>0;
+  if(!items.length) $('#empty').textContent='이 칸에는 그림이 없어요.';
+}
+function count(){
+  var vis=document.querySelectorAll('#grid .card:not(.gone)').length;
+  var ad=items.filter(function(x){return x.adult;}).length;
+  $('#cnt').textContent=vis+'장'+(ad?' · 성인 '+ad:'');
+}
+$('#grid').addEventListener('click',function(e){ var c=e.target.closest('.card'); if(!c) return; var it=items[+c.dataset.i]; if(it.adult&&!document.body.classList.contains('show-adult')){ $('#adult').focus(); document.querySelector('.gate').animate([{transform:'translateX(0)'},{transform:'translateX(6px)'},{transform:'translateX(-6px)'},{transform:'translateX(0)'}],{duration:300}); return; } open(+c.dataset.i); });
+
+$('#adult').addEventListener('change',function(){ var on=this.checked; document.body.classList.toggle('show-adult',on); try{ localStorage.setItem(ADULT_KEY,on?'1':'0'); }catch(e){} });
+$('#jump').addEventListener('keydown',function(e){ if(e.key!=='Enter') return; var n=parseInt(this.value,10); if(isNaN(n)) return; for(var i=0;i<items.length;i++) if(items[i].n===n){ var c=document.querySelector('#grid .card[data-i="'+i+'"]'); if(c){ c.scrollIntoView({block:'center'}); c.animate([{outline:'3px solid var(--c)'},{outline:'3px solid transparent'}],{duration:1200}); } return; } this.animate([{borderColor:'#c0392b'},{borderColor:'var(--line)'}],{duration:800}); });
+
+/* ───── 라이트박스 ───── */
+var lb=$('#lb'), lbImg=$('#lbImg');
+function open(i){
+  var vis=visibleIdx(); if(vis.indexOf(i)<0) return;
+  lbIdx=i; var it=items[i];
+  lbImg.src=url(it.c,it.n);
+  $('#lbWho').textContent=it.who+(it.label?' · '+it.label:''); $('#lbNo').textContent='#'+it.n; $('#lbName').textContent=it.name;
+  $('#lbGroup').textContent=it.group?it.group+(it.adult?' · 성인':''):(it.adult?'성인':'');
+  $('#lbOpen').href=lbImg.src;
+  $('#lbPos').textContent=(vis.indexOf(i)+1)+' / '+vis.length;
+  lb.classList.add('on'); document.body.style.overflow='hidden';
+  history.replaceState(null,'','#'+[D.work||W,it.c,it.n].join('/'));
+  // 옆 그림 미리 받기
+  var k=vis.indexOf(i); [vis[k-1],vis[k+1]].forEach(function(j){ if(j!=null){ var im=new Image(); im.src=url(items[j].c,items[j].n); } });
+}
+function visibleIdx(){ var out=[]; document.querySelectorAll('#grid .card:not(.gone)').forEach(function(c){ out.push(+c.dataset.i); }); return out; }
+function step(d){ var vis=visibleIdx(), k=vis.indexOf(lbIdx); if(k<0) return; var j=vis[k+d]; if(j!=null) open(j); }
+function close(){ lb.classList.remove('on'); document.body.style.overflow=''; lbImg.removeAttribute('src'); if(D) history.replaceState(null,'','#'+[D.work||W,cur.b].join('/')); }
+$('#lbX').addEventListener('click',close);
+$('#lbL').addEventListener('click',function(){step(-1);});
+$('#lbR').addEventListener('click',function(){step(1);});
+lbImg.addEventListener('click',function(e){ var r=lbImg.getBoundingClientRect(); step(e.clientX<r.left+r.width/2?-1:1); });
+$('#lbLink').addEventListener('click',function(){ var u=location.href; if(navigator.clipboard) navigator.clipboard.writeText(u).then(function(){ $('#lbLink').textContent='복사했어요'; setTimeout(function(){$('#lbLink').textContent='주소 복사';},1200); }); });
+document.addEventListener('keydown',function(e){ if(!lb.classList.contains('on')) return; if(e.key==='Escape') close(); else if(e.key==='ArrowLeft') step(-1); else if(e.key==='ArrowRight') step(1); });
+(function(){ var sx=0,sy=0; lb.addEventListener('touchstart',function(e){ sx=e.touches[0].clientX; sy=e.touches[0].clientY; },{passive:true}); lb.addEventListener('touchend',function(e){ var dx=e.changedTouches[0].clientX-sx, dy=e.changedTouches[0].clientY-sy; if(Math.abs(dx)>50&&Math.abs(dx)>Math.abs(dy)*1.5) step(dx<0?1:-1); else if(dy>90&&Math.abs(dy)>Math.abs(dx)*1.5) close(); },{passive:true}); })();
+
+/* ───── 해시 ───── */
+function fromHash(){
+  var h=location.hash.replace(/^#/,'').split('/'); if(h.length<2||h[0]!==(D.work||W)) return false;
+  var bc=h[1], n=h[2]!=null?parseInt(h[2],10):null, p=null;
+  D.people.forEach(function(x){ x.blocks.forEach(function(b){ if(b.code===bc) p=x; }); });
+  if(!p) return false;
+  pick(p.code,bc,false);
+  if(n!=null){ for(var i=0;i<items.length;i++) if(items[i].n===n){ if(items[i].adult&&!document.body.classList.contains('show-adult')) { var c=document.querySelector('#grid .card[data-i="'+i+'"]'); if(c) c.scrollIntoView({block:'center'}); } else open(i); break; } }
+  return true;
+}
+
+if(W) view(); else home();
+})();
+</script>
+<script src="/count.js" defer></script>
+</body>
+</html>
