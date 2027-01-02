@@ -181,22 +181,24 @@ function view(){
 
 function person(code){ for(var i=0;i<D.people.length;i++) if(D.people[i].code===code) return D.people[i]; return null; }
 
-function pick(pc,bc,push){
+/* 블록은 번호(index)로 고른다 — ITIMG 에 납작하게 올린 작품(라임라이트 · 기둥뒤)은 의상 블록들이 같은 폴더 코드를 쓰므로 코드로는 구분이 안 된다(2027-01-02) */
+function pick(pc,bi,push){
   var p=person(pc)||D.people[0]; cur.p=p.code;
-  var blocks=p.blocks; var b=null;
-  for(var i=0;i<blocks.length;i++) if(blocks[i].code===bc) b=blocks[i];
-  if(!b) b=blocks[0]; cur.b=b.code;
+  var blocks=p.blocks; bi=parseInt(bi,10); if(isNaN(bi)||bi<0||bi>=blocks.length) bi=0;
+  var b=blocks[bi]; cur.b=b.code; cur.bi=bi;
   document.querySelectorAll('#people .chip').forEach(function(x){ x.classList.toggle('on',x.dataset.p===p.code); });
   var bl=$('#blocks');
   if(blocks.length>1){
     bl.hidden=false;
-    bl.innerHTML=blocks.map(function(x){ return '<button class="chip'+(x.code===b.code?' on':'')+'" data-b="'+esc(x.code)+'">'+esc(x.label||'기본')+'<span class="n">'+x.nums.length+'</span></button>'; }).join('');
+    bl.innerHTML=blocks.map(function(x,i){ return '<button class="chip'+(i===bi?' on':'')+'" data-b="'+i+'">'+esc(x.label||'기본')+'<span class="n">'+x.nums.length+'</span></button>'; }).join('');
   } else { bl.hidden=true; bl.innerHTML=''; }
   var on=document.querySelector('#people .chip.on'); if(on&&on.scrollIntoView) on.scrollIntoView({block:'nearest',inline:'center'});
   items=b.nums.map(function(n){ var s=D.scenes[String(n)]||{}; return {c:b.code,n:n,name:s.name||'',group:s.group||'',adult:!!s.adult,who:p.name,label:b.label}; });
   render();
-  if(push) history.replaceState(null,'','#'+[D.work||W,b.code].join('/'));
+  if(push) history.replaceState(null,'','#'+blockHash());
 }
+/* 블록 해시: work/코드(첫 블록) · work/코드~i(i번째 블록). 그림 해시는 work/코드/번호 — 번호로 블록을 찾는다 */
+function blockHash(){ return [D.work||W, cur.b+(cur.bi?'~'+cur.bi:'')].join('/'); }
 
 var io=new IntersectionObserver(function(es){ es.forEach(function(x){ if(x.isIntersecting){ var im=x.target; im.src=im.dataset.src; io.unobserve(im); } }); },{rootMargin:'600px 0px'});
 
@@ -244,7 +246,7 @@ function open(i){
 }
 function visibleIdx(){ var out=[]; document.querySelectorAll('#grid .card:not(.gone)').forEach(function(c){ out.push(+c.dataset.i); }); return out; }
 function step(d){ var vis=visibleIdx(), k=vis.indexOf(lbIdx); if(k<0) return; var j=vis[k+d]; if(j!=null) open(j); }
-function close(){ lb.classList.remove('on'); document.body.style.overflow=''; lbImg.removeAttribute('src'); if(D) history.replaceState(null,'','#'+[D.work||W,cur.b].join('/')); }
+function close(){ lb.classList.remove('on'); document.body.style.overflow=''; lbImg.removeAttribute('src'); if(D) history.replaceState(null,'','#'+blockHash()); }
 $('#lbX').addEventListener('click',close);
 $('#lbL').addEventListener('click',function(){step(-1);});
 $('#lbR').addEventListener('click',function(){step(1);});
@@ -256,10 +258,13 @@ document.addEventListener('keydown',function(e){ if(!lb.classList.contains('on')
 /* ───── 해시 ───── */
 function fromHash(){
   var h=location.hash.replace(/^#/,'').split('/'); if(h.length<2||h[0]!==(D.work||W)) return false;
-  var bc=h[1], n=h[2]!=null?parseInt(h[2],10):null, p=null;
-  D.people.forEach(function(x){ x.blocks.forEach(function(b){ if(b.code===bc) p=x; }); });
+  var bc=h[1], n=h[2]!=null?parseInt(h[2],10):null, p=null, bi=0, want=null;
+  var tl=bc.indexOf('~'); if(tl>0){ want=parseInt(bc.slice(tl+1),10); bc=bc.slice(0,tl); }
+  D.people.forEach(function(x){ x.blocks.forEach(function(b,i){ if(b.code!==bc||p) return; p=x; bi=i; }); });   /* 그 코드를 가진 첫 사람 · 첫 블록 */
   if(!p) return false;
-  pick(p.code,bc,false);
+  if(want!=null&&p.blocks[want]&&p.blocks[want].code===bc) bi=want;
+  else if(n!=null){ for(var k=0;k<p.blocks.length;k++) if(p.blocks[k].code===bc&&p.blocks[k].nums.indexOf(n)>=0){ bi=k; break; } }   /* 번호가 든 블록 */
+  pick(p.code,bi,false);
   if(n!=null){ for(var i=0;i<items.length;i++) if(items[i].n===n){ if(items[i].adult&&!document.body.classList.contains('show-adult')) { var c=document.querySelector('#grid .card[data-i="'+i+'"]'); if(c) c.scrollIntoView({block:'center'}); } else open(i); break; } }
   return true;
 }
