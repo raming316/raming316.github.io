@@ -81,8 +81,9 @@ groups = {}
 for p in people:
     b = base_of[p["code"]]
     nm = p["name"]
-    base_name = next(x["name"] for x in people if x["code"] == b).split(" · ", 1)[0]
     has_blocks = any(base_of[x] == b and x != b for x in codes)
+    full_name = next(x["name"] for x in people if x["code"] == b)
+    base_name = full_name.split(" · ", 1)[0] if has_blocks else full_name   # 블록 없는 인물은 이름을 자르지 않는다(「윤슬(아바타 · 버튜버)」 같은 이름이 잘렸음, 2027-01-02 라임라이트)
     if b != p["code"]:   # 의상 블록 인물
         label = nm.split(" · ", 1)[1] if " · " in nm else (nm.replace(base_name, "").strip(" ·") or f"의상 {p['code'][-1]}")
     else:
