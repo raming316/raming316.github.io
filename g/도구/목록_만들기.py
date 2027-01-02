@@ -33,6 +33,7 @@ ap.add_argument("--accent", default="#d8b46a")
 ap.add_argument("--all", action="store_true", help="manifest 대신 장면표 전체")
 ap.add_argument("--template", default=None, help="그림 주소 틀. {c} 인물 · {n} 번호")
 ap.add_argument("--map", default="", help="그림공방 코드 → ITIMG 폴더 이름이 다를 때. 예: ieum=melo,me_f=me_f")
+ap.add_argument("--flat", action="store_true", help="의상 블록 그림이 ITIMG에 기본 코드 폴더 하나로 올라가 있을 때(예 limelight2/eunjae/300.webp). 블록 코드(eunjae3) 대신 기본 코드 폴더를 가리킨다")
 a = ap.parse_args()
 FOLDER = dict(x.split("=", 1) for x in a.map.split(",") if "=" in x)
 
@@ -91,7 +92,8 @@ for p in people:
     g = groups.setdefault(b, {"code": b, "name": base_name, "team": p.get("team", ""), "sex": p.get("sex", ""), "blocks": []})
     ns = nums_for(p)
     if ns or a.all:
-        g["blocks"].append({"code": FOLDER.get(p["code"], p["code"]), "label": label, "nums": ns})
+        folder = FOLDER.get(p["code"], FOLDER.get(b, b) if a.flat else p["code"])   # --flat: 블록도 기본 코드 폴더(2027-01-02 라임라이트 — 블록 코드 폴더는 ITIMG에 없어 404 → 뷰어가 숨겼음)
+        g["blocks"].append({"code": folder, "label": label, "nums": ns})
 
 out_people = []
 for b in codes:
